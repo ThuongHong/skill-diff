@@ -1,30 +1,29 @@
 # SkillDiff
 
-See what a skill changes in reviews, plans, or code. Send one prompt to two [Pi](https://pi.dev) agents, one with your skill and one without, and watch them work side by side.
+**Stop guessing whether an AI skill actually helps.** Send one prompt to two [Pi](https://pi.dev) agents side by side — one with your skill, one without — and see what actually changes in reviews, plans, diagrams, or code.
 
-![Side-by-side code review comparison without and with a skill, with the What changed? summary panel below](docs/screenshot.png)
+![Side-by-side diagram-design comparison without and with a skill, showing changed files and the What changed? summary](docs/screenshot.png)
 
 *Screenshot from demo mode. Replies and numbers are scripted.*
 
-## Install in Pi
+## Why we need this
 
-```bash
-pi install git:github.com/ThuongHong/skill-diff
-```
+- **Most `SKILL.md` files are shipped on vibes.** You tweak instructions, run one prompt, and hope it improved — without seeing what the baseline agent would have done on its own.
+- **Agents silently skip skills.** Sometimes a skill never triggers at all. Without checking tool calls, you credit (or blame) a skill the model never even read.
+- **Text diffs miss the point.** Two architecture plans or code reviews rarely share exact phrasing, and automated grading rubrics add bias and setup overhead when you just want fast visual feedback.
+- **Hidden cost & latency tradeoffs.** A skill might improve structure while doubling token spend and latency. Seeing both side by side makes the tradeoff obvious immediately.
 
-Then, inside Pi:
+## What SkillDiff does
 
-```text
-/skill-diff                      open the app for the current project
-/skill-diff code-review          test one skill against no skill
-/skill-diff review-v2 review-v1  test one skill against another
-```
+- **Live side-by-side runs:** Stream both agents in parallel from the exact same prompt, workspace, and model.
+- **Skill-read detection:** Know immediately if an agent actually read `SKILL.md` (and toggle **Force skill** to test `/skill:name` directly).
+- **Full trace or Final answer:** Inspect every thinking step and tool call, or switch to **Final answer** to compare the clean results plus any **Changed files** (`+`, `M`, `-`).
+- **Blind "What changed?" summary:** On-demand comparison of both outputs and changed files (`Only with skill`, `Only without`, `Both`) in randomized order with no score or winner, and tokens tracked separately.
+- **Zero dependencies:** Pure Node.js (`>=20`) HTTP/SSE server and single-file vanilla UI — no build step, no framework bloat.
 
-Use a skill name that Pi already knows, or a path to a skill folder without spaces. The app opens in your browser with the skill, project and model filled in. It closes when the Pi session ends.
+## Try it in 10 seconds
 
-## Try it without Pi or an API key
-
-Needs Node 20 or newer. There are no packages to install.
+No Pi installation or API key needed:
 
 ```bash
 git clone https://github.com/ThuongHong/skill-diff
@@ -32,23 +31,31 @@ cd skill-diff
 npm run demo
 ```
 
-Open http://localhost:4317, paste the `examples/code-review` folder printed in the terminal, start a session, and ask:
+Open http://localhost:4317, paste the `examples/diagram-design` folder printed in the terminal, click **New session**, and send:
 
 ```text
-Review src/queue.ts and src/parser.ts for bugs
+Draw an architecture diagram of SkillDiff and save it to architecture.html
 ```
 
-Then switch between **Full trace** and **Final answer**, or click **What changed?** to see a structured summary of what each side caught.
+Switch between **Full trace** and **Final answer**, or click **What changed?** to summarize the difference.
 
-To run the app on its own with your real Pi setup, use `npm start`.
+To run against your real Pi setup, use `npm start`.
 
-## What you can see
+## Install in Pi
 
-- **Full trace** and **Final answer** view modes: inspect every thinking block and tool call live, or hide them to read both final answers side by side along with any files each side changed
-- **What changed?**: on-demand comparison of both final answers and changed files (`Only with skill`, `Only without`, `Both`), run in a separate blind call (randomized response order, no grading or winner, tokens counted separately)
-- Time, tokens (input, output, cache), tool calls and cost for each side
-- Whether the agent actually read the skill. If it did not, the comparison says so
-- Two versions of a skill against each other: fill in **Compare against**
+```bash
+pi install git:github.com/ThuongHong/skill-diff
+```
+
+Then inside Pi:
+
+```text
+/skill-diff                      open the app for the current project
+/skill-diff diagram-design       test one skill against no skill
+/skill-diff review-v2 review-v1  test one skill against another
+```
+
+The app opens in your browser with the skill, project, and model prefilled, and closes automatically when the Pi session ends.
 
 ## How it works
 
@@ -57,35 +64,36 @@ To run the app on its own with your real Pi setup, use `npm start`.
 | No skill | `pi --mode rpc --no-session --no-skills` |
 | With skill | `pi --mode rpc --no-session --no-skills --skill <path>` |
 
-- By default, each side gets its own copy of the workspace, with the skills under test left out. Uncheck **Copy** next to **Workspace** for large repos or read-only review and planning tasks.
-- The clock starts when the prompt is sent and stops at Pi's `agent_settled` event. Startup is not counted.
-- Token counts come from Pi's `get_session_stats`. The total includes cache.
-- **What changed?** spawns a separate tool-free Pi call (`--no-skills --no-tools --no-extensions`) using the same model, with the two responses placed in random order.
+- By default (**Copy** checked), each side runs in its own isolated copy of the workspace with the skills under test filtered out. Uncheck **Copy** for large repos or read-only review/planning tasks.
+- Timing starts when the prompt is sent and stops at Pi's `agent_settled` event (startup is excluded).
+- Token counts come from Pi's `get_session_stats` (including cache).
+- **What changed?** spawns a separate tool-free Pi process (`--no-skills --no-tools --no-extensions`) with `Response 1` and `Response 2` placed in random order.
+- Bound strictly to `127.0.0.1` with `Host` and `Origin` validation.
+
+## Related tools
+
+- [Promptfoo](https://www.promptfoo.dev/) and [Inspect AI](https://inspect.aisi.org.uk/) focus on automated eval suites, assertions, and scored benchmarks across many test cases.
+- [Anthropic's skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) includes automated grading rubrics for iterating on skills.
+- **SkillDiff** takes the opposite angle: a zero-dependency live workbench for Pi where you watch both agents work, compare their final answers and changed files side by side, and inspect differences directly without automated scores.
 
 ## Configuration
 
 | Variable | Meaning |
 |---|---|
-| `PI_BIN` | Path to a Pi executable or its `cli.js`. `/skill-diff` uses the Pi you are running unless this is set |
-| `PI_ARGS` | Extra arguments for both sides, such as `--approve`. Values cannot contain spaces |
-| `PORT` | Port for `npm start` and `npm run demo`. By default 4317, or a free port if that is taken |
-
-## Related tools
-
-- [Promptfoo](https://www.promptfoo.dev/) and [Inspect AI](https://inspect.aisi.org.uk/) focus on automated eval suites, assertions, and scored benchmarks across many test cases.
-- [Anthropic's skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) includes automated grading rubrics for skill iterations.
-- **SkillDiff** takes the opposite angle: a zero-dependency live workbench for Pi where you watch both agents work, compare their final answers and changed files side by side, and inspect differences directly without automated scores.
+| `PI_BIN` | Path to a Pi executable or its `cli.js`. `/skill-diff` reuses the running Pi unless set |
+| `PI_ARGS` | Extra arguments passed to both sides (e.g. `--approve`). Values cannot contain spaces |
+| `PORT` | Port for `npm start` and `npm run demo` (default `4317`, or any free port if busy) |
 
 ## Limits
 
-- A workspace copy is not a sandbox. Agents can still run commands on your machine.
-- When **Copy** is checked, the whole workspace is copied twice, including `node_modules`. Copies stay in the system temp folder under `skill-diff/`.
-- It does not grade answers, and one run is noisy. Repeat a prompt before drawing conclusions.
+- A workspace copy is not a sandbox — agents can still execute commands on your machine.
+- With **Copy** checked, the workspace is copied twice under your OS temp folder (`skill-diff/`).
+- One run is noisy; repeat prompts before drawing conclusions.
 
 ## Tests
 
 ```bash
-npm test          # scripted agent, no Pi needed
+npm test          # scripted agent, no Pi needed (10 tests)
 
 npm install --no-save @earendil-works/pi-coding-agent
 npm run test:pi   # real Pi with a local mock model, no API key needed
@@ -93,4 +101,4 @@ npm run test:pi   # real Pi with a local mock model, no API key needed
 
 ## License
 
-MIT
+Released under the [MIT License](LICENSE) © 2026 Luu Thuong Hong.
