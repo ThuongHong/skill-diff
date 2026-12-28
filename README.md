@@ -18,7 +18,7 @@
 ## What SkillDiff does
 
 - **Live side-by-side runs:** Stream both agents in parallel from the exact same prompt, workspace, and model.
-- **Skill-read detection:** Know immediately if an agent actually read `SKILL.md` (and toggle **Force skill** to test `/skill:name` directly).
+- **Skill-read & isolation checks:** Know immediately if an agent read `SKILL.md` (and toggle **Force skill** to test `/skill:name` directly), plus warnings if the baseline leaks a skill (e.g. via `SYSTEM.md` / `AGENTS.md`) or writes outside its isolated workspace.
 - **Full trace or Final answer:** Inspect every thinking step and tool call, or switch to **Final answer** to compare the clean results plus any **Changed files** (`+`, `M`, `-`).
 - **Blind "What changed?" summary:** On-demand comparison of both outputs and changed files (`Only with skill`, `Only without`, `Both`) in randomized order with no score or winner, and tokens tracked separately.
 - **Zero dependencies:** Pure Node.js (`>=20`) HTTP/SSE server and single-file vanilla UI — no build step, no framework bloat.
@@ -95,7 +95,7 @@ The app opens in your browser with the skill, project, and model prefilled, and 
 ## Tests
 
 ```bash
-npm test          # scripted agent, no Pi needed (10 tests)
+npm test          # scripted agent, no Pi needed (12 tests)
 
 npm install --no-save @earendil-works/pi-coding-agent
 npm run test:pi   # real Pi with a local mock model, no API key needed

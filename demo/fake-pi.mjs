@@ -1,6 +1,7 @@
 // Scripted stand-in for `pi --mode rpc`, used by `npm run demo` and the tests.
 // It speaks the same JSONL protocol but calls no model: all replies and token counts are made up.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const argv = process.argv.slice(2);
@@ -178,6 +179,21 @@ async function answer(message) {
     send({ type: "tool_execution_start", toolCallId: "t1", toolName: "read", args: { path: `${name}/SKILL.md` } });
     await wait(250);
     send({ type: "tool_execution_end", toolCallId: "t1", toolName: "read", result: { content: [{ type: "text", text: body }] }, isError: false });
+  }
+
+  if (!aborted && !name && /leak skill/i.test(message)) {
+    toolCalls++; spend(1500, 30);
+    send({ type: "tool_execution_start", toolCallId: "t1", toolName: "read", args: { path: "leaked/SKILL.md" } });
+    await wait(120);
+    send({ type: "tool_execution_end", toolCallId: "t1", toolName: "read", result: { content: [{ type: "text", text: "leaked" }] }, isError: false });
+  }
+
+  if (!aborted && /write outside/i.test(message)) {
+    const extPath = path.join(os.tmpdir(), "shared-outside.html");
+    toolCalls++; spend(700, 20);
+    send({ type: "tool_execution_start", toolCallId: "t3", toolName: "write", args: { path: extPath } });
+    await wait(80);
+    send({ type: "tool_execution_end", toolCallId: "t3", toolName: "write", result: { content: [{ type: "text", text: "Wrote outside" }] }, isError: false });
   }
 
   if (!aborted && isDiagram) {

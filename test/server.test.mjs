@@ -165,3 +165,19 @@ test("runs diagram-design demo and compares outputs accurately", async () => {
   assert.equal((await fetch(base + "/api/file?side=a&path=../package.json")).status, 403);
   assert.equal((await fetch(base + "/api/file?side=a&path=../../etc/passwd")).status, 403);
 });
+
+test("warns when baseline reads a skill (skill leak)", async () => {
+  assert.equal((await post("/api/start", { skill })).status, 200);
+  await post("/api/prompt", { text: "leak skill" });
+  const r = await finished();
+  assert.deepEqual(r.log.filter((e) => e.type === "run_skill_leak").map((e) => e.side), ["a"]);
+});
+
+test("warns when an agent writes outside its isolated workspace", async () => {
+  assert.equal((await post("/api/start", { skill })).status, 200);
+  await post("/api/prompt", { text: "write outside" });
+  const r = await finished();
+  const leaks = r.log.filter((e) => e.type === "run_outside_write");
+  assert.deepEqual(leaks.map((e) => e.side).sort(), ["a", "b"]);
+  assert.ok(leaks.every((e) => /shared-outside\.html/.test(e.path)));
+});

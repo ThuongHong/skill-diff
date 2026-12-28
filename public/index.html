@@ -121,6 +121,9 @@ summary::before{content:"";width:5px;height:5px;border-right:1.5px solid current
 details[open]>summary::before{transform:rotate(45deg)}
 details pre{margin:6px 0 6px 12px;max-height:220px;font-size:11.5px;color:var(--ink-2)}
 details.skill summary{color:var(--teal);font-weight:500}
+details.leak summary{color:var(--warn);font-weight:500}
+.warn-box{margin:8px 0 12px;padding:7px 10px;background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));border-radius:var(--r);color:var(--warn-ink);font-size:12px}
+#diff.warn{color:var(--warn);font-weight:500}
 .err{color:var(--bad-ink);background:var(--bad-soft);border:1px solid var(--bad-line);border-radius:var(--r);padding:8px 12px;white-space:pre-wrap;margin:0 0 12px;font-size:12.5px}
 .ask{border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r-lg);padding:10px 12px;margin-bottom:12px;white-space:pre-wrap;font-size:13px}.ask div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .files{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 12px;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);font-size:12px}
@@ -226,7 +229,7 @@ function setTheme(t){if(t==="light"||t==="dark"){document.documentElement.datase
 $("#theme-btn").onclick=()=>{const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);setTheme(dark?"light":"dark")};
 
 let S,ready=null,cmp={busy:false,data:null,err:""},selectedFile="",viewMode=(()=>{try{return localStorage.viewMode==="final"?"final":"full"}catch{return"full"}})();
-const fresh=()=>({ms:0,start:0,busy:false,stats:null,blocks:{},tools:{},asks:{},files:[],filesVer:0,dead:false,turn:0,msgIdx:0,read:false});
+const fresh=()=>({ms:0,start:0,busy:false,stats:null,blocks:{},tools:{},asks:{},files:[],filesVer:0,dead:false,turn:0,msgIdx:0,read:false,leaked:false,outside:[]});
 function clearPreviews(){for(const k of"ab"){const p=$(`#${k} .preview`);p.replaceChildren();delete p.dataset.key}}
 function reset(){S={a:fresh(),b:fresh()};ready=null;cmp={busy:false,data:null,err:""};selectedFile="";clearPreviews();if(viewMode==="out")setViewMode((()=>{try{return localStorage.viewMode==="final"?"final":"full"}catch{return"full"}})());for(const k of"ab"){const c=$(`#${k} .chat`);c.replaceChildren(el("p","empty",k=="a"?"Runs without the skill, or with the one you compare against.":"Same model and prompt, plus the skill under test."));$(`#${k} h2`).textContent=k=="a"?"No skill":"With skill";$(`#${k} .skill-tag`).hidden=true}}
 function fail(m){$("#msg").textContent=m||"";$("#msg").hidden=!m}
@@ -350,13 +353,15 @@ function handle(e){
  switch(e.type){
  case"run_replay":reset();e.log.forEach(handle);break;
  case"run_ready":reset();ready=e;for(const x of"ab"){const sk=e.skills[x];$(`#${x} h2`).textContent=sk?(e.skills.a?`Side ${x.toUpperCase()}`:"With skill"):"No skill";const tag=$(`#${x} .skill-tag`);tag.textContent=sk||"";tag.hidden=!sk;$(`#${x} header`).title=e.dirs[x]+(e.isolated===false?" (shared)":"")}break;
- case"run_prompt":cmp={busy:false,data:null,err:""};selectedFile="";clearPreviews();if(viewMode==="out")setViewMode((()=>{try{return localStorage.viewMode==="final"?"final":"full"}catch{return"full"}})());for(const x of"ab"){$(`#${x} .empty`)?.remove();add(x,el("div","user",(ready.skills[x]&&e.force?"/skill:"+ready.skills[x]+" ":"")+e.text));S[x].busy=true;S[x].start=e.t;S[x].bad=false;S[x].files=[];S[x].filesVer=0;S[x].turn++;S[x].msgIdx=0}if(e.force)for(const x in ready.skills)S[x].read=true;break;
+ case"run_prompt":cmp={busy:false,data:null,err:""};selectedFile="";clearPreviews();if(viewMode==="out")setViewMode((()=>{try{return localStorage.viewMode==="final"?"final":"full"}catch{return"full"}})());for(const x of"ab"){$(`#${x} .empty`)?.remove();add(x,el("div","user",(ready.skills[x]&&e.force?"/skill:"+ready.skills[x]+" ":"")+e.text));S[x].busy=true;S[x].start=e.t;S[x].bad=false;S[x].files=[];S[x].filesVer=0;S[x].outside=[];S[x].turn++;S[x].msgIdx=0}if(e.force)for(const x in ready.skills)S[x].read=true;break;
  case"message_start":if(e.message.role=="assistant"){s.blocks={};s.msgIdx++}break;
  case"message_update":{const u=e.assistantMessageEvent,m=u.type.match(/^(text|thinking)_(delta|end)$/);if(m){const b=block(k,u.contentIndex,m[1]);b.s=m[2]=="end"?u.content:b.s+u.delta;paint(k,b)}break}
  case"message_end":if(e.message.role=="assistant")s.bad=!!e.message.errorMessage;if(e.message.errorMessage)add(k,el("p","err",e.message.errorMessage));break;
- case"tool_execution_start":{const d=el("details"),a=e.args||{};d.append(el("summary","",e.toolName+"  "+String(a.path??a.command??JSON.stringify(a)).slice(0,140)),el("pre","","Running…"));if(ready.skills[k]&&/SKILL\.md/i.test(JSON.stringify(a)))d.className="skill";s.tools[e.toolCallId]=add(k,d);break}
+ case"tool_execution_start":{const d=el("details"),a=e.args||{};d.append(el("summary","",e.toolName+"  "+String(a.path??a.command??JSON.stringify(a)).slice(0,140)),el("pre","","Running…"));if(ready.skills[k]&&/SKILL\.md/i.test(JSON.stringify(a)))d.className="skill";else if(!ready.skills[k]&&/SKILL\.md/i.test(JSON.stringify(a)))d.className="leak";s.tools[e.toolCallId]=add(k,d);break}
  case"tool_execution_end":{const d=s.tools[e.toolCallId];if(d){$("pre",d).textContent=out(e.result).slice(0,8000);if(e.isError)$("summary",d).append(" (error)")}break}
  case"run_skill_read":s.read=true;break;
+ case"run_skill_leak":s.leaked=true;break;
+ case"run_outside_write":if(e.path&&!s.outside.includes(e.path)){s.outside.push(e.path);add(k,el("p","warn-box",`Wrote outside isolated workspace: ${e.path} — not tracked by Output preview; both sides may overwrite the same file.`))}break;
  case"auto_retry_start":add(k,el("p","err",`Provider error, retry ${e.attempt}: ${e.errorMessage}`));break;
  case"compaction_start":add(k,el("p","note","Compacting context…"));break;
  case"extension_ui_request":dialog(k,e);break;
@@ -419,14 +424,18 @@ function draw(){
   main.append(tm," · ",el("b","",num(t?.total))," tokens · ",el("b","",num(s.stats?.toolCalls))," tools");
   if(t){main.append(el("span","stat-sub",`(in ${num(t.input)} · out ${num(t.output)}${t.cacheRead?` · cache ${num(t.cacheRead)}`:""}${s.stats.cost?` · $${s.stats.cost.toFixed(4)}`:""})`))}
   g.append(main);
-  if(ready?.skills[k]){
+  if(s.leaked){
+    g.append(el("span","stat-skill stat-no","Skill leaked"));
+  }else if(ready?.skills[k]){
     const skTxt=s.read?"Skill read":s.stats?"Not read":"";
     if(skTxt)g.append(el("span",`stat-skill ${s.read?"stat-yes":"stat-no"}`,skTxt));
   }}
  const{a,b}=S,busy=a.busy||b.busy,ok=!busy&&a.stats&&b.stats&&!a.bad&&!b.bad;let d=!busy&&(a.bad||b.bad)?"One side did not finish, so there is no comparison.":"";
  if(ok){const f=(x,y,less,more)=>{if(!x)return"–";const p=Math.round((y-x)/x*100);return p?`${p<0?less:more} ${Math.abs(p)}%`:"the same"};
   d=`${ready.skills.a?"B":"With skill"}: time ${f(a.ms,b.ms,"down","up")}, tokens ${a.stats.tokens.total?f(a.stats.tokens.total,b.stats.tokens.total,"down","up"):"not reported"}`;const un=Object.keys(ready.skills).filter(k=>!S[k].read).map(k=>ready.skills[k]);if(un.length)d+=`. ${un.join(" and ")} was never read, so its instructions did not cause this difference.`}
- $("#diff").textContent=d;$("#send").disabled=!ready||busy||a.dead||b.dead;$("#abort").hidden=!busy;
+ if(a.leaked||b.leaked)d+=(d?" ":"")+(!ready?.skills?.a&&a.leaked?"Warning: No skill read a SKILL.md (check SYSTEM.md / AGENTS.md), so this comparison is contaminated.":"Warning: one side read the other side's skill, so this comparison is contaminated.");
+ if(a.outside.length||b.outside.length)d+=(d?" ":"")+"Wrote outside isolated workspace (Output preview cannot track external paths).";
+ $("#diff").textContent=d;$("#diff").classList.toggle("warn",!!(a.leaked||b.leaked||a.outside.length||b.outside.length));$("#send").disabled=!ready||busy||a.dead||b.dead;$("#abort").hidden=!busy;
  $("#cmp-btn").disabled=!ok||a.dead||b.dead||cmp.busy;$("#cmp-btn").textContent=cmp.busy?"Comparing…":"What changed?";
  const hasOut=a.files.some(f=>f.status!=="deleted")||b.files.some(f=>f.status!=="deleted");
  $("#v-out").hidden=!hasOut;

@@ -169,11 +169,31 @@ function extractText(content) {
 
 function onAgentEvent(owner, agent, ev) {
   if (run !== owner) return; // late event from a previous session
-  if (ev.type === "tool_execution_start" && owner.skills[agent.side] && !owner.read[agent.side]) {
-    const args = JSON.stringify(ev.args || {}).replace(/\\\\/g, "/");
-    if (args.includes(owner.skills[agent.side].replaceAll("\\", "/")) || /SKILL\.md/i.test(args)) {
+  if (ev.type === "tool_execution_start") {
+    const rawArgs = JSON.stringify(ev.args || {}).replace(/\\\\/g, "/");
+    const norm = (p) => p.replaceAll("\\", "/");
+    const own = owner.skills[agent.side];
+    const other = owner.skills[agent.side === "a" ? "b" : "a"];
+    const sameSkill = !!(own && other && norm(own).toLowerCase() === norm(other).toLowerCase());
+    if (own && !owner.read[agent.side] && (rawArgs.includes(norm(own)) || (/SKILL\.md/i.test(rawArgs) && (sameSkill || !other || !rawArgs.includes(norm(other)))))) {
       owner.read[agent.side] = true;
       emit({ side: agent.side, type: "run_skill_read" });
+    }
+    if (!owner.leaked[agent.side]) {
+      const baselineLeak = !own && ((other && rawArgs.includes(norm(other))) || /SKILL\.md/i.test(rawArgs));
+      const crossLeak = !!(own && other && !sameSkill && rawArgs.includes(norm(other)));
+      if (baselineLeak || crossLeak) {
+        owner.leaked[agent.side] = true;
+        emit({ side: agent.side, type: "run_skill_leak", path: typeof ev.args?.path === "string" ? ev.args.path : "" });
+      }
+    }
+    if (owner.isolated && /^(write|edit)$/i.test(ev.toolName || "") && typeof ev.args?.path === "string" && ev.args.path.trim()) {
+      const p = ev.args.path.trim();
+      const resolved = path.resolve(agent.cwd, p.replace(/^~(?=$|[\\/])/, os.homedir()));
+      if (!inside(resolved, agent.cwd) && !owner.outsideWrites[agent.side].has(p)) {
+        owner.outsideWrites[agent.side].add(p);
+        emit({ side: agent.side, type: "run_outside_write", path: p });
+      }
     }
   }
   if (ev.type === "message_start" && ev.message?.role === "assistant") {
@@ -225,7 +245,8 @@ async function start({ skill, baseline, workspace, model, copyWorkspace = true }
   stop();
   const dir = path.join(RUNS, new Date().toISOString().replace(/[:.]/g, "-"));
   const me = (run = {
-    log: [], agents: {}, skills, read: { a: false, b: false }, commands: null, dir, isolated,
+    log: [], agents: {}, skills, read: { a: false, b: false }, leaked: { a: false, b: false },
+    outsideWrites: { a: new Set(), b: new Set() }, commands: null, dir, isolated,
     model: "", answers: { a: "", b: "" }, curMsg: { a: [], b: [] }, lastFiles: { a: [], b: [] },
     lastPrompt: "", comparing: false, cmpAgent: null, cmpCancel: null,
   });
@@ -292,6 +313,7 @@ async function prompt({ text, force }) {
   me.answers = { a: "", b: "" };
   me.curMsg = { a: [], b: [] };
   me.lastFiles = { a: [], b: [] };
+  me.outsideWrites = { a: new Set(), b: new Set() };
   me.lastPrompt = text;
   if (force) for (const s of Object.keys(me.commands)) me.read[s] = true;
   if (me.isolated) {
