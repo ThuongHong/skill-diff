@@ -4,7 +4,9 @@
 
 ![Side-by-side diagram-design comparison without and with a skill, showing changed files and the What changed? summary](docs/screenshot.png)
 
-*Screenshot from demo mode. Replies and numbers are scripted.*
+![Side-by-side comparison of the generated architecture.html files without and with a skill](docs/screenshot-preview.png)
+
+*Screenshots from demo mode. Replies and numbers are scripted.*
 
 ## Why we need this
 
