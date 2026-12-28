@@ -30,7 +30,17 @@ function compareReply(message) {
   };
 
   let only_1 = [], only_2 = [], both = [];
-  if (/parser\.ts|utils\.ts|queue\.ts|timeout/i.test(r1 + "\n" + r2)) {
+  if (/JSONL RPC|viewBox|basic SVG|box layout/i.test(r1 + "\n" + r2)) {
+    const skillItems = ["grouped client/server/worker zones", "labeled JSONL RPC and SSE arrows", "accessible SVG viewBox and legend"];
+    const baseItems = ["minimal unstyled box layout"];
+    const firstHasSkill = /JSONL RPC|viewBox|Grouped zones/i.test(r1);
+    const secondHasSkill = /JSONL RPC|viewBox|Grouped zones/i.test(r2);
+    if (firstHasSkill !== secondHasSkill) {
+      only_1 = firstHasSkill ? skillItems : baseItems;
+      only_2 = secondHasSkill ? skillItems : baseItems;
+      both = ["writes self-contained architecture.html", "includes UI, server, and two Pi agents"];
+    }
+  } else if (/parser\.ts|utils\.ts|queue\.ts|timeout/i.test(r1 + "\n" + r2)) {
     const f1 = extractReview(r1), f2 = extractReview(r2);
     only_1 = f1.filter((x) => !f2.includes(x));
     only_2 = f2.filter((x) => !f1.includes(x));
@@ -69,15 +79,26 @@ async function answer(message) {
     return;
   }
 
-  const isReview = name === "code-review" || /review|bug|queue|parser/i.test(message);
-  if (!aborted && name && !loaded && (isReview || /commit/i.test(message))) {
+  const isDiagram = name === "diagram-design" || /diagram|architecture/i.test(message);
+  const isReview = !isDiagram && (name === "code-review" || /review|bug|queue|parser/i.test(message));
+  if (!aborted && name && !loaded && (isDiagram || isReview || /commit/i.test(message))) {
     loaded = true; toolCalls++; spend(1500, 30);
-    send({ type: "tool_execution_start", toolCallId: "t1", toolName: "read", args: { path: name ? `${name}/SKILL.md` : file } });
-    await wait(300);
+    send({ type: "tool_execution_start", toolCallId: "t1", toolName: "read", args: { path: `${name}/SKILL.md` } });
+    await wait(250);
     send({ type: "tool_execution_end", toolCallId: "t1", toolName: "read", result: { content: [{ type: "text", text: body }] }, isError: false });
   }
 
-  if (!aborted && name && /write file/i.test(message)) {
+  if (!aborted && isDiagram) {
+    const outPath = path.join(process.cwd(), "architecture.html");
+    toolCalls++; spend(1100, 180);
+    send({ type: "tool_execution_start", toolCallId: "t2", toolName: "write", args: { path: "architecture.html" } });
+    await wait(160);
+    const html = name && loaded
+      ? "<!doctype html><html><body><svg viewBox='0 0 800 400'><title>SkillDiff Architecture</title></svg></body></html>\n"
+      : "<!doctype html><html><body><svg viewBox='0 0 600 300'></svg></body></html>\n";
+    fs.writeFileSync(outPath, html, "utf8");
+    send({ type: "tool_execution_end", toolCallId: "t2", toolName: "write", result: { content: [{ type: "text", text: "Wrote architecture.html" }] }, isError: false });
+  } else if (!aborted && name && /write file/i.test(message)) {
     const outPath = path.join(process.cwd(), "note.txt");
     toolCalls++; spend(800, 25);
     send({ type: "tool_execution_start", toolCallId: "t2", toolName: "write", args: { path: "note.txt" } });
@@ -90,6 +111,13 @@ async function answer(message) {
   let text;
   if (/write file/i.test(message)) {
     text = name ? "Created `note.txt` in the workspace." : "No file was created.";
+  } else if (isDiagram) {
+    thinking = name && loaded
+      ? "Grouping components into Client, Server, and Worker zones with orthogonal JSONL/SSE routing and accessible SVG viewBox."
+      : "Planning a quick SVG layout of SkillDiff components.";
+    text = name && loaded
+      ? "Created `architecture.html` using **diagram-design**:\n- **Grouped zones**: Client (`public/index.html`), Server (`src/server.mjs`), and Workers (Side A, Side B, blind comparator)\n- **Labeled routing**: orthogonal arrows for HTTP/SSE and JSONL RPC over `stdio`\n- **Self-contained SVG**: explicit `viewBox`, system font stack, and compact legend"
+      : "Created `architecture.html` with a basic SVG box layout covering the browser UI, server, and two Pi processes.";
   } else if (isReview) {
     thinking = name && loaded
       ? "Applying code-review checklist: edge cases, concurrency, error handling, and tests."

@@ -133,3 +133,22 @@ test("supports shared workspace without copying", async () => {
   assert.equal((await post("/api/start", { skill })).status, 200);
   fs.rmSync(ws, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
+
+test("runs diagram-design demo and compares outputs accurately", async () => {
+  const diagramSkill = path.join(root, "examples", "diagram-design");
+  assert.equal((await post("/api/start", { skill: diagramSkill })).status, 200);
+  await post("/api/prompt", { text: "Draw an architecture diagram of SkillDiff and save it to architecture.html" });
+  const r = await finished();
+  assert.deepEqual(readBy(r.log), ["b"]);
+  assert.deepEqual(r.a.files, [{ path: "architecture.html", status: "added" }]);
+  assert.deepEqual(r.b.files, [{ path: "architecture.html", status: "added" }]);
+
+  for (let i = 0; i < 3; i++) {
+    assert.equal((await post("/api/compare")).status, 200);
+    const cmp = (await log()).filter((e) => e.type === "run_compare").at(-1);
+    assert.ok(cmp.onlyB.includes("grouped client/server/worker zones"));
+    assert.ok(cmp.onlyB.includes("labeled JSONL RPC and SSE arrows"));
+    assert.ok(cmp.onlyA.includes("minimal unstyled box layout"));
+    assert.ok(cmp.both.includes("writes self-contained architecture.html"));
+  }
+});
