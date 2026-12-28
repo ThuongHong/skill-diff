@@ -444,6 +444,15 @@ const actions = {
     emit({ side, type: "run_ui_answered", id });
   },
 };
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".htm": "text/html; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+};
 let hosts = new Set();
 
 async function onRequest(req, res) {
@@ -457,6 +466,38 @@ async function onRequest(req, res) {
   }
   if (req.method === "GET" && url === "/api/skills") return json(200, listSkills());
   if (req.method === "GET" && url === "/api/defaults") return json(200, config.defaults || {});
+  if (req.method === "GET" && url === "/api/file") {
+    try {
+      const q = new URL(req.url, "http://127.0.0.1").searchParams;
+      const side = q.get("side"), rel = q.get("path") || "";
+      if (!SIDES.includes(side) || !rel || !run?.agents?.[side]) return json(400, { error: "invalid file request" });
+      const baseDir = run.agents[side].cwd;
+      const full = path.resolve(baseDir, rel);
+      if (!inside(full, baseDir)) return json(403, { error: "forbidden" });
+      const lst = await fsp.lstat(full).catch(() => null);
+      if (!lst?.isFile()) return json(404, { error: "not found" });
+      try {
+        const [realBase, realFull] = await Promise.all([fsp.realpath(baseDir), fsp.realpath(full)]);
+        if (!inside(realFull, realBase)) return json(403, { error: "forbidden" });
+      } catch (e) {
+        if (e.code !== "EPERM") return json(403, { error: "forbidden" });
+      }
+      if (lst.size > 5 * 1024 * 1024) return json(413, { error: "file too large" });
+      const ext = path.extname(full).toLowerCase();
+      const headers = {
+        "content-type": MIME[ext] || "text/plain; charset=utf-8",
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+      };
+      if (ext === ".html" || ext === ".htm" || ext === ".svg") {
+        headers["content-security-policy"] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:;";
+      }
+      res.writeHead(200, headers);
+      return res.end(await fsp.readFile(full));
+    } catch (e) {
+      return json(500, { error: e.message });
+    }
+  }
   if (req.method === "GET" && url === "/api/events") {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     res.write(`data: ${JSON.stringify({ type: "run_replay", log: run?.log || [] })}\n\n`);

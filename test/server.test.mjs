@@ -151,4 +151,17 @@ test("runs diagram-design demo and compares outputs accurately", async () => {
     assert.ok(cmp.onlyA.includes("minimal unstyled box layout"));
     assert.ok(cmp.both.includes("writes self-contained architecture.html"));
   }
+
+  const resA = await fetch(base + "/api/file?side=a&path=architecture.html");
+  assert.equal(resA.status, 200);
+  assert.match(resA.headers.get("content-type"), /text\/html/);
+  assert.match(resA.headers.get("content-security-policy"), /default-src 'none'/);
+  assert.match(await resA.text(), /<svg/);
+
+  const resB = await fetch(base + "/api/file?side=b&path=architecture.html");
+  assert.equal(resB.status, 200);
+  assert.match(await resB.text(), /SkillDiff Architecture/);
+
+  assert.equal((await fetch(base + "/api/file?side=a&path=../package.json")).status, 403);
+  assert.equal((await fetch(base + "/api/file?side=a&path=../../etc/passwd")).status, 403);
 });
