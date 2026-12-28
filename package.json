@@ -1,0 +1,22 @@
+{
+  "name": "pi-skill-diff",
+  "version": "0.3.0",
+  "description": "See what a skill changes in reviews, plans, or code — two Pi agents side by side with time, tokens, and diff summary",
+  "keywords": ["pi-package", "pi", "agent-skills", "coding-agent", "comparison"],
+  "license": "MIT",
+  "repository": "https://github.com/ThuongHong/skill-diff",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "skill-diff": "bin/skill-diff.mjs" },
+  "files": ["bin", "demo", "examples", "extensions", "public", "src"],
+  "pi": {
+    "extensions": ["./extensions/skill-diff.js"],
+    "image": "https://raw.githubusercontent.com/ThuongHong/skill-diff/main/docs/screenshot.png"
+  },
+  "scripts": {
+    "start": "node bin/skill-diff.mjs",
+    "demo": "node demo/start.mjs",
+    "test": "node --test test/server.test.mjs",
+    "test:pi": "node test/pi.e2e.mjs"
+  }
+}

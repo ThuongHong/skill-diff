@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkillDiff</title>
+<style>
+:root{
+  --font:"Inter Variable","Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Cascadia Code","Fira Code",ui-monospace,Consolas,monospace;
+  --r-sm:4px;--r:6px;--r-lg:8px;--r-xl:12px;--r-full:999px;
+  --bg:#ffffff;--surface:#f7f8f8;--surface-2:#f0f1f1;--hover:#e9ebeb;--active:#e2e5e5;
+  --ink:#202526;--ink-2:#586163;--ink-3:#626b6d;
+  --line:#e2e6e6;--line-strong:#c4cbcc;
+  --primary:#202526;--primary-hover:#353d3f;--primary-fg:#ffffff;
+  --accent:#2563eb;--accent-soft:#eff6ff;--accent-ink:#1e40af;
+  --ok:#24734b;--ok-soft:#f0fdf4;--ok-ink:#166534;
+  --warn:#946200;--warn-soft:#fffbeb;--warn-ink:#92400e;
+  --bad:#dc2626;--bad-soft:#fef2f2;--bad-ink:#991b1b;--bad-line:#fecaca;
+  --teal:#0f766e;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0d0d0e;--surface:#141415;--surface-2:#1c1c1f;--hover:#26262b;--active:#323238;
+  --ink:#ececec;--ink-2:#b4b4b4;--ink-3:#8e8e93;
+  --line:#2e2e2e;--line-strong:#404040;
+  --primary:#ececec;--primary-hover:#d5d5d5;--primary-fg:#141415;
+  --accent:#3b82f6;--accent-soft:#172554;--accent-ink:#93c5fd;
+  --ok:#22c55e;--ok-soft:rgba(34,197,94,.12);--ok-ink:#86efac;
+  --warn:#f59e0b;--warn-soft:rgba(245,158,11,.12);--warn-ink:#fcd34d;
+  --bad:#ef4444;--bad-soft:rgba(239,68,68,.12);--bad-ink:#fca5a5;--bad-line:rgba(239,68,68,.3);
+  --teal:#2dd4bf;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d0d0e;--surface:#141415;--surface-2:#1c1c1f;--hover:#26262b;--active:#323238;
+    --ink:#ececec;--ink-2:#b4b4b4;--ink-3:#8e8e93;
+    --line:#2e2e2e;--line-strong:#404040;
+    --primary:#ececec;--primary-hover:#d5d5d5;--primary-fg:#141415;
+    --accent:#3b82f6;--accent-soft:#172554;--accent-ink:#93c5fd;
+    --ok:#22c55e;--ok-soft:rgba(34,197,94,.12);--ok-ink:#86efac;
+    --warn:#f59e0b;--warn-soft:rgba(245,158,11,.12);--warn-ink:#fcd34d;
+    --bad:#ef4444;--bad-soft:rgba(239,68,68,.12);--bad-ink:#fca5a5;--bad-line:rgba(239,68,68,.3);
+    --teal:#2dd4bf;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:13.5px/1.6 var(--font);letter-spacing:-0.011em;-webkit-font-smoothing:antialiased}
+input,textarea,button{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:var(--r);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s ease,border-color .15s ease,color .15s ease}
+button:hover:not(:disabled){background:var(--hover);border-color:var(--line-strong)}
+button.main{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+button.main:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
+button.ghost{border-color:transparent;background:transparent;color:var(--ink-2);padding:0;width:30px}
+button.ghost:hover:not(:disabled){background:var(--hover);border-color:transparent;color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* Top header bar (no logo) */
+#topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 20px;background:var(--bg);border-bottom:1px solid var(--line);flex-shrink:0}
+#topbar h1{font-size:14px;font-weight:600;margin:0;letter-spacing:-0.02em;color:var(--ink)}
+.top-actions{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;padding:2px;background:var(--surface-2);border-radius:var(--r);gap:2px}
+.seg button{height:24px;border:0;border-radius:var(--r-sm);padding:0 10px;font-size:12px;background:transparent;color:var(--ink-2)}
+.seg button:hover:not(:disabled){background:transparent;color:var(--ink)}
+.seg button.active{background:var(--bg);color:var(--ink);font-weight:500;box-shadow:var(--shadow-sm)}
+#cmp-btn{height:28px;padding:0 11px;font-size:12px}
+
+/* Slim session setup strip */
+#setup{display:grid;grid-template-columns:minmax(140px,1.5fr) minmax(120px,1.2fr) minmax(160px,1.6fr) minmax(110px,1fr) auto;gap:10px;align-items:end;padding:8px 20px;background:var(--surface);border-bottom:1px solid var(--line);flex-shrink:0}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field>span,.ws-head label{font-size:11px;font-weight:500;color:var(--ink-3)}
+.ws-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#setup input:not([type=checkbox]){width:100%;min-width:0;height:30px;padding:0 10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);font-size:12.5px;color:var(--ink);transition:border-color .15s ease}
+#setup input:not([type=checkbox]):focus{border-color:var(--accent);outline:none}
+
+/* Custom neutral toggles (no raw OS blue checkbox) */
+.chk,.force-chk{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-2);cursor:pointer;user-select:none}
+.chk input,.force-chk input{-webkit-appearance:none;appearance:none;margin:0;width:14px;height:14px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--bg);display:inline-grid;place-items:center;cursor:pointer;flex-shrink:0;transition:background .15s ease,border-color .15s ease}
+.chk input::after,.force-chk input::after{content:"";width:7px;height:4px;border-left:1.6px solid var(--primary-fg);border-bottom:1.6px solid var(--primary-fg);transform:rotate(-45deg) translate(0.5px,-0.5px);opacity:0}
+.chk input:checked,.force-chk input:checked{background:var(--primary);border-color:var(--primary)}
+.chk input:checked::after,.force-chk input:checked::after{opacity:1}
+
+#msg{padding:7px 20px;background:var(--bad-soft);border-bottom:1px solid var(--bad-line);color:var(--bad-ink);font-size:12.5px;white-space:pre-wrap}
+
+/* Full-bleed 2-column split */
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;background:var(--bg)}
+section{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+#b{border-left:1px solid var(--line)}
+section header{display:flex;align-items:center;gap:6px;height:36px;padding:0 24px;background:var(--bg);border-bottom:1px solid var(--line);flex-shrink:0}
+h2{font-size:12.5px;font-weight:600;margin:0;color:var(--ink)}
+.skill-tag{font-size:12px;color:var(--ink-3);font-weight:400}
+.skill-tag::before{content:"· ";color:var(--ink-3)}
+#b .skill-tag{color:var(--teal);font-weight:500}
+.state{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
+.state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
+.state[data-status="ready"]::before,.state[data-status="done"]::before{background:var(--ok)}
+.state[data-status="busy"]::before{background:var(--accent);animation:pulse 1.1s ease-in-out infinite}
+.state[data-status="bad"]::before,.state[data-status="dead"]::before{background:var(--bad)}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* Airy chat canvas */
+.chat{flex:1;overflow:auto;padding:20px 28px;overflow-wrap:anywhere}
+.empty,.note{color:var(--ink-3);font-size:13px;max-width:48ch;margin:4px 0}
+.user{background:var(--surface-2);border-radius:10px;padding:8px 14px;margin:0 0 18px auto;width:fit-content;max-width:85%;white-space:pre-wrap;font-size:13.5px;color:var(--ink)}
+.text{margin:0 0 12px;color:var(--ink)}.text p{margin:0 0 10px;white-space:pre-wrap}.text p:last-child,.text ul:last-child,.text ol:last-child,.text pre:last-child{margin-bottom:0}
+.text h3{font-size:14.5px;font-weight:600;margin:14px 0 6px;color:var(--ink)}.text h3:first-child{margin-top:0}
+.text h4{font-size:13px;font-weight:600;margin:10px 0 4px;color:var(--ink-2)}.text h4:first-child{margin-top:0}
+.text ul,.text ol{margin:0 0 10px;padding-left:20px}.text li{margin:2px 0}.text li+li{margin-top:4px}
+code,pre{font:12.5px/1.55 var(--mono)}
+code{background:color-mix(in srgb,var(--ink) 6%,transparent);padding:1px 5px;border-radius:var(--r-sm)}
+pre{background:var(--surface);border:1px solid var(--line);padding:10px 14px;border-radius:var(--r-lg);overflow:auto;margin:0 0 10px;max-height:300px;white-space:pre-wrap}
+pre code{background:none;padding:0}
+details{margin:0 0 6px;font-size:12.5px;color:var(--ink-3)}
+summary{display:flex;align-items:center;gap:6px;padding:3px 6px;margin-left:-6px;border-radius:var(--r);cursor:pointer;list-style:none;user-select:none;transition:background .15s ease,color .15s ease}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--surface);color:var(--ink-2)}
+summary::before{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s ease;flex-shrink:0;opacity:.7;margin-right:2px}
+details[open]>summary::before{transform:rotate(45deg)}
+details pre{margin:6px 0 6px 12px;max-height:220px;font-size:11.5px;color:var(--ink-2)}
+details.skill summary{color:var(--teal);font-weight:500}
+.err{color:var(--bad-ink);background:var(--bad-soft);border:1px solid var(--bad-line);border-radius:var(--r);padding:8px 12px;white-space:pre-wrap;margin:0 0 12px;font-size:12.5px}
+.ask{border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r-lg);padding:10px 12px;margin-bottom:12px;white-space:pre-wrap;font-size:13px}.ask div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.files{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 12px;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);font-size:12px}
+.files-lbl{color:var(--ink-2);font-weight:500;margin-right:2px}
+.file-chip code{background:none;padding:0 2px}.file-added{color:var(--ok-ink)}.file-deleted{color:var(--bad-ink)}
+.final-only .chat details,.final-only .chat .text:not(.final),.final-only .chat .note{display:none}
+
+/* Slim single-line metrics footer */
+.stats{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;padding:6px 24px;background:var(--surface);border-top:1px solid var(--line);font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;flex-shrink:0}
+.stat-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stat-main b{font-weight:600;color:var(--ink)}
+.stat-sub{color:var(--ink-3);margin-left:4px}
+.stat-skill{font-weight:500;white-space:nowrap}
+.stat-yes{color:var(--ok)}.stat-no{color:var(--warn)}
+
+/* Flat What changed? strip */
+#compare{padding:10px 24px;background:var(--surface);border-top:1px solid var(--line);font-size:12.5px;flex-shrink:0}
+.cmp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.cmp-title{font-size:12px;font-weight:600;color:var(--ink)}
+.cmp-meta{font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.cmp-grid{display:grid;grid-template-columns:116px 1fr;gap:4px 16px;margin:0;align-items:baseline}
+.cmp-grid dt{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.cmp-grid dt.b{color:var(--teal)}
+.cmp-grid dd{margin:0;color:var(--ink)}
+.cmp-note{margin:0;font-size:12px;color:var(--ink-2)}
+
+/* Centered composer */
+#ask{padding:12px 24px 14px;background:var(--bg);border-top:1px solid var(--line);flex-shrink:0}
+.composer{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--r-xl);padding:10px 12px 9px 16px;transition:border-color .15s ease}
+.composer:focus-within{border-color:var(--accent)}
+.composer-row{display:flex;align-items:flex-end;gap:10px}
+#ask textarea{flex:1;min-width:0;border:0;background:transparent;padding:0;resize:none;height:38px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+#ask textarea:focus{outline:none}
+#ask textarea::placeholder{color:var(--ink-3)}
+#send{width:32px;height:32px;padding:0;border-radius:var(--r-lg);flex-shrink:0}
+#send:disabled{background:var(--surface-2);border-color:var(--surface-2);color:var(--ink-3);opacity:1}
+#abort{height:32px;padding:0 10px;border-radius:var(--r-lg);border-color:var(--bad-line);color:var(--bad-ink);background:var(--bad-soft)}
+.composer-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#diff{font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* Compact embed mode (?embed=1) */
+body.embed #topbar{height:36px;padding:0 12px}
+body.embed #topbar h1{display:none}
+body.embed #setup{padding:6px 12px;gap:8px}
+body.embed .chat{padding:14px 16px}
+body.embed .stats{padding:5px 16px}
+body.embed #compare{padding:8px 16px}
+body.embed #ask{padding:8px 12px 10px}
+@media(max-width:900px){body{height:auto;min-height:100dvh}#setup{grid-template-columns:1fr}main{grid-template-columns:1fr}#b{border-left:0;border-top:1px solid var(--line)}section{height:68dvh}}
+</style></head><body>
+<header id="topbar">
+<h1>SkillDiff</h1>
+<div class="top-actions">
+<div class="seg" role="group" aria-label="View mode"><button type="button" id="v-full" class="active">Full trace</button><button type="button" id="v-final">Final answer</button></div>
+<button type="button" id="cmp-btn" disabled>What changed?</button>
+<button type="button" class="ghost" id="theme-btn" title="Toggle light/dark theme" aria-label="Toggle light/dark theme"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg></button>
+</div>
+</header>
+<form id="setup">
+<label class="field"><span>Skill folder</span><input id="skill" list="skills" placeholder="Folder with SKILL.md" required></label>
+<label class="field"><span>Compare against</span><input id="base" list="skills" placeholder="No skill"></label><datalist id="skills"></datalist>
+<div class="field"><div class="ws-head"><label for="ws">Workspace</label><label class="chk" title="Copy workspace so edits stay isolated. Uncheck for large repos or read-only reviews."><input type="checkbox" id="copy" checked> Copy</label></div><input id="ws" placeholder="Empty folder"></div>
+<label class="field"><span>Model</span><input id="model" placeholder="Pi's default"></label>
+<button class="main" id="go">New session</button>
+</form>
+<div id="msg" role="alert" hidden></div>
+<main>
+<section id="a"><header><h2>No skill</h2><span class="skill-tag" hidden></span><span class="state"></span></header><div class="chat"></div><div class="stats"></div></section>
+<section id="b"><header><h2>With skill</h2><span class="skill-tag" hidden></span><span class="state"></span></header><div class="chat"></div><div class="stats"></div></section>
+</main>
+<div id="compare" hidden></div>
+<form id="ask"><div class="composer">
+<div class="composer-row">
+<textarea id="text" aria-label="Prompt" placeholder="Send one prompt to both agents…"></textarea>
+<button type="button" id="abort" hidden>Stop</button>
+<button class="main" id="send" disabled aria-label="Send" title="Send (Enter)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.5M4 7.5L8 3.5l4 4"/></svg></button>
+</div>
+<div class="composer-meta">
+<label class="force-chk" title="Calls /skill:name directly"><input type="checkbox" id="force"> Force skill</label>
+<div id="diff"></div>
+</div>
+</div></form>
+<script>
+const $=(s,r=document)=>r.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const num=n=>n==null?"–":n.toLocaleString("en-US"),sec=ms=>(ms/1000).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})+"s";
+const qp=new URLSearchParams(location.search);
+if(qp.get("embed")==="1")document.body.classList.add("embed");
+function setTheme(t){if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;try{localStorage.theme=t}catch{}}}
+{const t=qp.get("theme")||(()=>{try{return localStorage.theme}catch{return""}})();if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}
+$("#theme-btn").onclick=()=>{const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);setTheme(dark?"light":"dark")};
+
+let S,ready=null,cmp={busy:false,data:null,err:""};
+const fresh=()=>({ms:0,start:0,busy:false,stats:null,blocks:{},tools:{},asks:{},dead:false,turn:0,msgIdx:0,read:false});
+function reset(){S={a:fresh(),b:fresh()};ready=null;cmp={busy:false,data:null,err:""};for(const k of"ab"){const c=$(`#${k} .chat`);c.replaceChildren(el("p","empty",k=="a"?"Runs without the skill, or with the one you compare against.":"Same model and prompt, plus the skill under test."));$(`#${k} h2`).textContent=k=="a"?"No skill":"With skill";$(`#${k} .skill-tag`).hidden=true}}
+function fail(m){$("#msg").textContent=m||"";$("#msg").hidden=!m}
+async function post(u,b={}){fail();const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});if(!r.ok)throw Error((await r.json()).error)}
+
+function setFinalOnly(flag){
+  document.body.classList.toggle("final-only",flag);
+  $("#v-full").classList.toggle("active",!flag);
+  $("#v-final").classList.toggle("active",flag);
+  try{localStorage.viewMode=flag?"final":"full"}catch{}
+}
+try{if(localStorage.viewMode==="final")setFinalOnly(true)}catch{}
+$("#v-full").onclick=()=>setFinalOnly(false);
+$("#v-final").onclick=()=>setFinalOnly(true);
+
+// Minimal Markdown built strictly through the DOM, so model output cannot inject HTML.
+function inline(p,s){for(const x of s.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/))if(/^`.+`$/s.test(x))p.append(el("code","",x.slice(1,-1)));else if(/^\*\*.+\*\*$/s.test(x))p.append(el("strong","",x.slice(2,-2)));else p.append(x)}
+function md(root,s){
+  root.replaceChildren();
+  s.split(/^```/m).forEach((part,i)=>{
+    if(i%2){const n=part.indexOf("\n"),pre=el("pre");pre.append(el("code","",n<0?"":part.slice(n+1).trimEnd()));root.append(pre);return}
+    let list=null,listTag="",para=[];
+    const flushPara=()=>{if(para.length){const p=el("p");inline(p,para.join("\n"));root.append(p);para=[]}};
+    const flushList=()=>{if(list){root.append(list);list=null;listTag=""}};
+    for(const line of part.split("\n")){
+      const t=line.trim();
+      if(!t){flushPara();flushList();continue}
+      const h=t.match(/^(#{1,4}) (.*)$/);
+      if(h){flushPara();flushList();const tag=h[1].length<=2?"h3":"h4",hn=el(tag);inline(hn,h[2]);root.append(hn);continue}
+      const ul=line.match(/^\s*[-*] (.*)$/),ol=line.match(/^\s*\d+\. (.*)$/);
+      if(ul||ol){
+        flushPara();
+        const tag=ul?"ul":"ol",itemText=(ul||ol)[1];
+        if(listTag!==tag){flushList();list=el(tag);listTag=tag}
+        const li=el("li");inline(li,itemText);list.append(li);continue;
+      }
+      flushList();para.push(line);
+    }
+    flushPara();flushList();
+  });
+}
+
+function add(k,node){const c=$(`#${k} .chat`),low=c.scrollHeight-c.scrollTop-c.clientHeight<60;c.append(node);if(low)c.scrollTop=1e9;return node}
+function stick(k,f){const c=$(`#${k} .chat`),low=c.scrollHeight-c.scrollTop-c.clientHeight<60;f();if(low)c.scrollTop=1e9}
+const out=r=>(r?.content||[]).map(c=>c.text??`[${c.type}]`).join("\n");
+
+function block(k,i,type){const s=S[k];return s.blocks[i]??=(()=>{if(type=="thinking"){const d=el("details");d.append(el("summary","","Thinking"),el("pre"));return{s:"",n:add(k,d),type}}const n=el("div","text");n.dataset.turn=String(s.turn);n.dataset.msg=String(s.msgIdx);return{s:"",n:add(k,n),type,turn:s.turn,msg:s.msgIdx}})()}
+function paint(k,b){stick(k,()=>{if(b.type=="thinking"){$("pre",b.n).textContent=b.s;return}md(b.n,b.s);if(b.s.trim()){for(const prev of document.querySelectorAll(`#${k} .chat .text.final`)){if(prev.dataset.turn===String(b.turn)&&prev.dataset.msg!==String(b.msg))prev.classList.remove("final")}b.n.classList.add("final")}})}
+
+function renderFiles(k,files){
+  if(!files?.length)return;
+  const box=el("div","files"),mark={added:"+",modified:"M",deleted:"-"};
+  box.append(el("span","files-lbl",`Changed files (${files.length}):`));
+  for(const f of files){const chip=el("span",`file-chip file-${f.status}`);chip.append(el("code","",`${mark[f.status]||"~"} ${f.path}`));box.append(chip)}
+  add(k,box);
+}
+
+function handle(e){
+ const k=e.side,s=S[k];
+ switch(e.type){
+ case"run_replay":reset();e.log.forEach(handle);break;
+ case"run_ready":reset();ready=e;for(const x of"ab"){const sk=e.skills[x];$(`#${x} h2`).textContent=sk?(e.skills.a?`Side ${x.toUpperCase()}`:"With skill"):"No skill";const tag=$(`#${x} .skill-tag`);tag.textContent=sk||"";tag.hidden=!sk;$(`#${x} header`).title=e.dirs[x]+(e.isolated===false?" (shared)":"")}break;
+ case"run_prompt":cmp={busy:false,data:null,err:""};for(const x of"ab"){$(`#${x} .empty`)?.remove();add(x,el("div","user",(ready.skills[x]&&e.force?"/skill:"+ready.skills[x]+" ":"")+e.text));S[x].busy=true;S[x].start=e.t;S[x].bad=false;S[x].turn++;S[x].msgIdx=0}if(e.force)for(const x in ready.skills)S[x].read=true;break;
+ case"message_start":if(e.message.role=="assistant"){s.blocks={};s.msgIdx++}break;
+ case"message_update":{const u=e.assistantMessageEvent,m=u.type.match(/^(text|thinking)_(delta|end)$/);if(m){const b=block(k,u.contentIndex,m[1]);b.s=m[2]=="end"?u.content:b.s+u.delta;paint(k,b)}break}
+ case"message_end":if(e.message.role=="assistant")s.bad=!!e.message.errorMessage;if(e.message.errorMessage)add(k,el("p","err",e.message.errorMessage));break;
+ case"tool_execution_start":{const d=el("details"),a=e.args||{};d.append(el("summary","",e.toolName+"  "+String(a.path??a.command??JSON.stringify(a)).slice(0,140)),el("pre","","Running…"));if(ready.skills[k]&&/SKILL\.md/i.test(JSON.stringify(a)))d.className="skill";s.tools[e.toolCallId]=add(k,d);break}
+ case"tool_execution_end":{const d=s.tools[e.toolCallId];if(d){$("pre",d).textContent=out(e.result).slice(0,8000);if(e.isError)$("summary",d).append(" (error)")}break}
+ case"run_skill_read":s.read=true;break;
+ case"auto_retry_start":add(k,el("p","err",`Provider error, retry ${e.attempt}: ${e.errorMessage}`));break;
+ case"compaction_start":add(k,el("p","note","Compacting context…"));break;
+ case"extension_ui_request":dialog(k,e);break;
+ case"run_ui_answered":s.asks[e.id]?.remove();break;
+ case"extension_error":case"run_error":case"run_exit":add(k,el("p","err",e.message||e.error));if(e.type!="extension_error"&&s.busy){s.busy=false;s.ms+=e.t-s.start}if(e.type=="run_exit")s.dead=true;break;
+ case"run_done":s.busy=false;s.ms+=e.ms;s.stats=e.stats;if(e.aborted)s.bad=true;if(e.aborted)add(k,el("p","note","Stopped."));renderFiles(k,e.files);break;
+ case"run_compare_start":cmp={busy:true,data:null,err:""};break;
+ case"run_compare":cmp={busy:false,data:e,err:""};break;
+ case"run_compare_error":cmp={busy:false,data:null,err:e.message||"Comparison failed."};break;
+ }
+ draw();
+}
+// Pi extensions can ask for permission; the agent hangs until someone answers.
+function dialog(k,e){if(e.method=="notify")return void add(k,el("p","note",e.message));if(!["select","confirm","input","editor"].includes(e.method))return;
+ const c=el("div","ask",[e.title,e.message].filter(Boolean).join("\n")),r=el("div"),btn=(t,v)=>{const b=el("button","",t);b.onclick=()=>post("/api/ui",{side:k,id:e.id,reply:v()}).catch(x=>fail(x.message));r.append(b)};
+ if(e.method=="select")e.options.forEach(o=>btn(o,()=>({value:o})));else if(e.method=="confirm"){btn("Allow",()=>({confirmed:true}));btn("Deny",()=>({confirmed:false}))}
+ else{const t=el(e.method=="editor"?"textarea":"input");t.value=e.prefill||"";t.placeholder=e.placeholder||"";r.append(t);btn("Send",()=>({value:t.value}))}
+ if(e.method!="confirm")btn("Cancel",()=>({cancelled:true}));c.append(r);S[k].asks[e.id]=add(k,c)}
+
+function drawCompare(){
+  const box=$("#compare");
+  if(!cmp.busy&&!cmp.data&&!cmp.err){box.hidden=true;box.replaceChildren();return}
+  box.hidden=false;
+  box.replaceChildren();
+  if(cmp.busy){box.append(el("p","cmp-note","Comparing both responses (blind, randomized order)…"));return}
+  if(cmp.err){box.append(el("p","err",cmp.err));return}
+  const d=cmp.data;
+  const head=el("div","cmp-head");
+  head.append(el("span","cmp-title","What changed?"));
+  const parts=["Blind summary (order randomized, not graded)",sec(d.ms)];
+  if(d.stats?.tokens?.total!=null)parts.push(`${num(d.stats.tokens.total)} tokens (counted separately)`);
+  if(d.stats?.cost)parts.push(`$${d.stats.cost.toFixed(4)}`);
+  head.append(el("span","cmp-meta",parts.join(" · ")));
+  box.append(head);
+  if(d.raw){
+    box.append(el("pre","",d.raw));
+  }else{
+    const dl=el("dl","cmp-grid");
+    const labelA=ready?.skills?.a?`Only ${ready.skills.a}`:"Only without";
+    const labelB=ready?.skills?.a?`Only ${ready.skills.b}`:"Only with skill";
+    const row=(label,items,cls)=>{
+      dl.append(el("dt",cls,label));
+      dl.append(el("dd","",items?.length?items.join(" · "):"None"));
+    };
+    row(labelB,d.onlyB,"b");
+    row(labelA,d.onlyA,"");
+    row("Both",d.both,"");
+    box.append(dl);
+  }
+}
+
+const time=s=>s.ms+(s.busy?Math.max(0,Date.now()-s.start):0);
+function draw(){
+ for(const k of"ab"){const s=S[k],t=s.stats?.tokens,st=$(`#${k} .state`);
+  st.dataset.status=s.dead?"dead":s.busy?"busy":s.bad?"bad":s.stats?"done":ready?"ready":"idle";
+  st.textContent=s.dead?"Pi stopped":s.busy?"Running":s.bad?"Failed or stopped":s.stats?"Done":ready?ready.model:"Idle";
+  const g=$(`#${k} .stats`);g.replaceChildren();
+  const main=el("div","stat-main");
+  const tm=el("b","",s.ms||s.busy?sec(time(s)):"–");
+  main.append(tm," · ",el("b","",num(t?.total))," tokens · ",el("b","",num(s.stats?.toolCalls))," tools");
+  if(t){main.append(el("span","stat-sub",`(in ${num(t.input)} · out ${num(t.output)}${t.cacheRead?` · cache ${num(t.cacheRead)}`:""}${s.stats.cost?` · $${s.stats.cost.toFixed(4)}`:""})`))}
+  g.append(main);
+  if(ready?.skills[k]){
+    const skTxt=s.read?"Skill read":s.stats?"Not read":"";
+    if(skTxt)g.append(el("span",`stat-skill ${s.read?"stat-yes":"stat-no"}`,skTxt));
+  }}
+ const{a,b}=S,busy=a.busy||b.busy,ok=!busy&&a.stats&&b.stats&&!a.bad&&!b.bad;let d=!busy&&(a.bad||b.bad)?"One side did not finish, so there is no comparison.":"";
+ if(ok){const f=(x,y,less,more)=>{if(!x)return"–";const p=Math.round((y-x)/x*100);return p?`${p<0?less:more} ${Math.abs(p)}%`:"the same"};
+  d=`${ready.skills.a?"B":"With skill"}: time ${f(a.ms,b.ms,"down","up")}, tokens ${a.stats.tokens.total?f(a.stats.tokens.total,b.stats.tokens.total,"down","up"):"not reported"}`;const un=Object.keys(ready.skills).filter(k=>!S[k].read).map(k=>ready.skills[k]);if(un.length)d+=`. ${un.join(" and ")} was never read, so its instructions did not cause this difference.`}
+ $("#diff").textContent=d;$("#send").disabled=!ready||busy||a.dead||b.dead;$("#abort").hidden=!busy;
+ $("#cmp-btn").disabled=!ok||a.dead||b.dead||cmp.busy;$("#cmp-btn").textContent=cmp.busy?"Comparing…":"What changed?";
+ drawCompare()}
+setInterval(()=>{if(S.a.busy||S.b.busy)for(const k of"ab")if(S[k].busy)$(`#${k} .stats b`).textContent=sec(time(S[k]))},100);
+
+reset();draw();
+new EventSource("/api/events").onmessage=m=>handle(JSON.parse(m.data));
+fetch("/api/skills").then(r=>r.json()).then(l=>l.forEach(x=>{const o=el("option");o.value=x;$("#skills").append(o)}));
+const fields=["skill","base","ws","model"];
+for(const i of fields)try{$("#"+i).value=localStorage[i]||""}catch{}
+try{if(localStorage.copy==="0")$("#copy").checked=false}catch{}
+// Values passed by /skill-diff win over the ones remembered from last time.
+fetch("/api/defaults").then(r=>r.json()).then(d=>{for(const i of fields)if(d[i]!=null)$("#"+i).value=d[i]});
+$("#setup").onsubmit=async e=>{e.preventDefault();$("#go").disabled=true;$("#go").textContent="Starting Pi…";try{for(const i of fields)try{localStorage[i]=$("#"+i).value}catch{}try{localStorage.copy=$("#copy").checked?"1":"0"}catch{}await post("/api/start",{skill:$("#skill").value,baseline:$("#base").value,workspace:$("#ws").value,model:$("#model").value,copyWorkspace:$("#copy").checked});$("#text").focus()}catch(x){reset();draw();fail(x.message)}$("#go").disabled=false;$("#go").textContent="New session"};
+$("#ask").onsubmit=async e=>{e.preventDefault();if($("#send").disabled)return;const text=$("#text").value;if(!text.trim())return;$("#text").value="";try{await post("/api/prompt",{text,force:$("#force").checked})}catch(x){$("#text").value=text;fail(x.message)}};
+$("#text").onkeydown=e=>{if(e.key=="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("#ask").requestSubmit()}};
+$("#abort").onclick=()=>post("/api/abort").catch(x=>fail(x.message));
+$("#cmp-btn").onclick=()=>{if($("#cmp-btn").disabled)return;post("/api/compare").catch(x=>fail(x.message))};
+</script></body></html>

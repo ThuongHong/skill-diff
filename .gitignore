@@ -1,0 +1,8 @@
+node_modules/
+.env
+*.log
+*.tgz
+.DS_Store
+.vscode/
+Thumbs.db
+HANDOFF.md
