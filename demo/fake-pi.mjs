@@ -67,6 +67,98 @@ async function streamBlock(index, kind, text, slow) {
   }
 }
 
+function buildDiagramHtml(withSkill) {
+  const wrap = (svg) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:grid;place-items:center;padding:12px}svg{width:100%;height:auto;max-height:100%;display:block}
+</style></head><body>${svg}</body></html>\n`;
+
+  if (!withSkill) {
+    return wrap(`<svg viewBox="0 0 600 340" role="img" aria-label="SkillDiff basic architecture">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L10 5L0 9z" fill="#666"/></marker></defs>
+<rect x="210" y="24" width="180" height="48" fill="#eee" stroke="#888"/>
+<text x="300" y="53" text-anchor="middle" font-size="13" fill="#222">Browser UI</text>
+<line x1="300" y1="72" x2="300" y2="122" stroke="#666" marker-end="url(#a)"/>
+<rect x="200" y="128" width="200" height="54" fill="#eee" stroke="#888"/>
+<text x="300" y="160" text-anchor="middle" font-size="13" fill="#222">Node Server</text>
+<line x1="250" y1="182" x2="155" y2="244" stroke="#666" marker-end="url(#a)"/>
+<line x1="350" y1="182" x2="445" y2="244" stroke="#666" marker-end="url(#a)"/>
+<rect x="65" y="250" width="170" height="52" fill="#eee" stroke="#888"/>
+<text x="150" y="281" text-anchor="middle" font-size="13" fill="#222">Pi Agent A</text>
+<rect x="365" y="250" width="170" height="52" fill="#eee" stroke="#888"/>
+<text x="450" y="281" text-anchor="middle" font-size="13" fill="#222">Pi Agent B</text>
+</svg>`);
+  }
+
+  return wrap(`<svg viewBox="0 0 640 410" role="img" aria-label="SkillDiff Architecture">
+<title>SkillDiff Architecture</title>
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5L9 5L0 8.5z" fill="#586163"/></marker>
+  <marker id="ar-t" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5L9 5L0 8.5z" fill="#0f766e"/></marker>
+  <marker id="ar-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1.5L9 5L0 8.5z" fill="#2563eb"/></marker>
+</defs>
+<text x="20" y="24" font-size="14" font-weight="700" fill="#202526">SkillDiff Architecture</text>
+<text x="20" y="38" font-size="10" fill="#626b6d">Zero-dependency local workbench · 127.0.0.1 only</text>
+
+<rect x="20" y="50" width="600" height="74" rx="8" fill="#f7f8f8" stroke="#e2e6e6"/>
+<text x="32" y="65" font-size="9" font-weight="700" letter-spacing="0.06em" fill="#626b6d">ENTRYPOINTS &amp; CLIENT</text>
+<rect x="32" y="73" width="224" height="40" rx="6" fill="#fff" stroke="#c4cbcc"/>
+<text x="144" y="90" text-anchor="middle" font-size="10.5" font-weight="600" fill="#202526">bin/skill-diff.mjs · extensions/skill-diff.js</text>
+<text x="144" y="104" text-anchor="middle" font-size="9.5" fill="#626b6d">CLI launcher &amp; Pi /skill-diff command</text>
+<rect x="276" y="73" width="332" height="40" rx="6" fill="#fff" stroke="#c4cbcc"/>
+<text x="442" y="90" text-anchor="middle" font-size="10.5" font-weight="600" fill="#202526">public/index.html</text>
+<text x="442" y="104" text-anchor="middle" font-size="9.5" fill="#626b6d">Split Chat · Final Answer · Output Preview · Blind Diff</text>
+
+<path d="M144 113V168" fill="none" stroke="#586163" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="116" y="125" width="56" height="14" rx="3" fill="#fff"/>
+<text x="144" y="135" text-anchor="middle" font-size="9" fill="#586163">open()</text>
+
+<path d="M442 117V166" fill="none" stroke="#586163" stroke-width="1.3" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<rect x="394" y="125" width="96" height="14" rx="3" fill="#fff"/>
+<text x="442" y="135" text-anchor="middle" font-size="9" fill="#586163">HTTP POST / SSE</text>
+
+<rect x="20" y="148" width="600" height="90" rx="8" fill="#f7f8f8" stroke="#e2e6e6"/>
+<text x="32" y="163" font-size="9" font-weight="700" letter-spacing="0.06em" fill="#626b6d">LOCAL SERVER (src/server.mjs · 127.0.0.1)</text>
+<rect x="32" y="171" width="276" height="56" rx="6" fill="#fff" stroke="#c4cbcc"/>
+<text x="170" y="188" text-anchor="middle" font-size="10.5" font-weight="600" fill="#202526">HTTP API &amp; Security Guard</text>
+<text x="170" y="203" text-anchor="middle" font-size="9.5" fill="#586163">/api/start · /prompt · /compare · /file</text>
+<text x="170" y="217" text-anchor="middle" font-size="9" fill="#626b6d">Host/Origin check · path guard · CSP sandbox</text>
+<rect x="324" y="171" width="284" height="56" rx="6" fill="#fff" stroke="#c4cbcc"/>
+<text x="466" y="188" text-anchor="middle" font-size="10.5" font-weight="600" fill="#202526">Session Orchestrator &amp; Agent RPC</text>
+<text x="466" y="203" text-anchor="middle" font-size="9.5" fill="#586163">SSE /api/events + replay · snapshot file diff</text>
+<text x="466" y="217" text-anchor="middle" font-size="9" fill="#626b6d">LF-only JSONL stdio · wait for agent_settled</text>
+
+<path d="M121 238V290" fill="none" stroke="#586163" stroke-width="1.3" marker-end="url(#ar)"/>
+<path d="M317 238V290" fill="none" stroke="#0f766e" stroke-width="1.4" marker-end="url(#ar-t)"/>
+<path d="M516 238V290" fill="none" stroke="#2563eb" stroke-width="1.3" marker-end="url(#ar-b)"/>
+<rect x="166" y="247" width="108" height="14" rx="3" fill="#fff"/>
+<text x="220" y="257" text-anchor="middle" font-size="9" fill="#586163">JSONL RPC (stdio)</text>
+<rect x="468" y="247" width="96" height="14" rx="3" fill="#fff"/>
+<text x="516" y="257" text-anchor="middle" font-size="9" fill="#1e40af">blind A/B compare</text>
+
+<rect x="20" y="270" width="600" height="106" rx="8" fill="#f7f8f8" stroke="#e2e6e6"/>
+<text x="32" y="285" font-size="9" font-weight="700" letter-spacing="0.06em" fill="#626b6d">PI RPC SUBPROCESSES &amp; ISOLATED WORKSPACES</text>
+<rect x="32" y="294" width="178" height="42" rx="6" fill="#fff" stroke="#c4cbcc"/>
+<text x="121" y="311" text-anchor="middle" font-size="10.5" font-weight="600" fill="#202526">Side A · Baseline</text>
+<text x="121" y="325" text-anchor="middle" font-size="9.5" fill="#586163">pi --mode rpc --no-skills</text>
+<rect x="224" y="294" width="186" height="42" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+<text x="317" y="311" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">Side B · Skill Under Test</text>
+<text x="317" y="325" text-anchor="middle" font-size="9.5" fill="#0f766e">pi --mode rpc --skill &lt;path&gt;</text>
+<rect x="424" y="294" width="184" height="42" rx="6" fill="#eff6ff" stroke="#2563eb"/>
+<text x="516" y="311" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e40af">Blind Comparator</text>
+<text x="516" y="325" text-anchor="middle" font-size="9.5" fill="#1e40af">--no-skills --no-tools</text>
+<rect x="32" y="344" width="378" height="22" rx="4" fill="#fff" stroke="#c4cbcc" stroke-dasharray="3 2"/>
+<text x="221" y="358" text-anchor="middle" font-size="9.5" fill="#586163">Isolated copies: %TMP%/skill-diff/a &amp; /b (skills filtered)</text>
+<rect x="424" y="344" width="184" height="22" rx="4" fill="#fff" stroke="#dfe3e6"/>
+<text x="516" y="358" text-anchor="middle" font-size="9.5" fill="#586163">Randomized order · separate tokens</text>
+
+<rect x="20" y="387" width="10" height="10" rx="2" fill="#fff" stroke="#c4cbcc"/><text x="35" y="395" font-size="9.5" fill="#586163">Baseline</text>
+<rect x="96" y="387" width="10" height="10" rx="2" fill="#f0fdfa" stroke="#0f766e"/><text x="111" y="395" font-size="9.5" fill="#0f766e">With skill</text>
+<rect x="176" y="387" width="10" height="10" rx="2" fill="#eff6ff" stroke="#2563eb"/><text x="191" y="395" font-size="9.5" fill="#1e40af">Blind comparator</text>
+<rect x="292" y="387" width="10" height="10" rx="2" fill="#fff" stroke="#c4cbcc" stroke-dasharray="2 1.5"/><text x="307" y="395" font-size="9.5" fill="#586163">Isolated workspace copy</text>
+</svg>`);
+}
+
 async function answer(message) {
   const slow = /slow/i.test(message);
   if (noTools) {
@@ -93,10 +185,7 @@ async function answer(message) {
     toolCalls++; spend(1100, 180);
     send({ type: "tool_execution_start", toolCallId: "t2", toolName: "write", args: { path: "architecture.html" } });
     await wait(160);
-    const html = name && loaded
-      ? "<!doctype html><html><body><svg viewBox='0 0 800 400'><title>SkillDiff Architecture</title></svg></body></html>\n"
-      : "<!doctype html><html><body><svg viewBox='0 0 600 300'></svg></body></html>\n";
-    fs.writeFileSync(outPath, html, "utf8");
+    fs.writeFileSync(outPath, buildDiagramHtml(!!(name && loaded)), "utf8");
     send({ type: "tool_execution_end", toolCallId: "t2", toolName: "write", result: { content: [{ type: "text", text: "Wrote architecture.html" }] }, isError: false });
   } else if (!aborted && name && /write file/i.test(message)) {
     const outPath = path.join(process.cwd(), "note.txt");
